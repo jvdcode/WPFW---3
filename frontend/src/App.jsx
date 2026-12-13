@@ -1,12 +1,23 @@
-import { NavLink, Route, Routes } from "react-router";
+import { Link, NavLink, Route, Routes, useNavigate } from "react-router";
+import { useAuth } from "./auth/AuthContext.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import ProjectPage from "./pages/ProjectPage.jsx";
 import BlogpostsPage from "./pages/BlogpostsPage.jsx";
 import BlogpostPage from "./pages/BlogpostPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 export default function App() {
+  const { user, checking, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
+
   return (
     <>
       <header>
@@ -19,6 +30,24 @@ export default function App() {
             <li><NavLink to="/blogposts">Blog</NavLink></li>
           </ul>
         </nav>
+
+        <div className="account">
+          {checking ? null : user ? (
+            <>
+              <span>
+                Ingelogd als <strong>{user.email}</strong> ({user.roles.join(", ")})
+              </span>
+              <button type="button" className="secundair" onClick={handleLogout}>
+                Uitloggen
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login">Inloggen</Link>
+              <Link to="/register">Registreren</Link>
+            </>
+          )}
+        </div>
       </header>
 
       <main>
@@ -28,6 +57,8 @@ export default function App() {
           <Route path="/projects/:projectId" element={<ProjectPage />} />
           <Route path="/blogposts" element={<BlogpostsPage />} />
           <Route path="/blogposts/:blogpostId" element={<BlogpostPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
