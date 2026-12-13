@@ -265,3 +265,11 @@ button.klein.gevaar {
 button.klein.gevaar:hover:not(:disabled) {
   background-color: #8c1d17;
 }
+.footer {
+  margin-top: 40px;
+  padding: 16px 0;
+  border-top: 1px solid #ddd;
+  text-align: center;
+  color: #666;
+  font-size: 0.9rem;
+}

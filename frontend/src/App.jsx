@@ -9,6 +9,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import AccessTestPage from "./pages/AccessTestPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
+import Footer from "./components/Footer.jsx";
 
 export default function App() {
   const { user, checking, logout } = useAuth();
@@ -66,9 +67,7 @@ export default function App() {
         </Routes>
       </main>
 
-      <footer>
-        <p>&copy; 2026 Mijn Portfolio</p>
-      </footer>
+      <Footer />
     </>
   );
 }
