@@ -182,6 +182,23 @@ public class ProjectsApiTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Create_AlsEditorZonderCsrfToken_Geeft400EnSlaatNietsOp()
+    {
+        // Arrange: ingelogde Editor, maar zonder CSRF-token in de header
+        var editor = await _factory.CreateClientWithRoleAsync(Roles.Editor);
+        editor.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        var nieuw = NieuwProject();
+
+        // Act
+        var response = await editor.PostAsJsonAsync(Url, nieuw);
+
+        // Assert: de CSRF-controle weigert het verzoek, en er is niets opgeslagen
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var alle = await editor.GetFromJsonAsync<List<ProjectResponse>>(Url);
+        Assert.DoesNotContain(alle!, p => p.Titel == nieuw.Titel);
+    }
+
     // ===== PUT =====
 
     [Fact]

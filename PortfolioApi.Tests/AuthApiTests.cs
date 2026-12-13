@@ -31,7 +31,7 @@ public class AuthApiTests
     public async Task Register_NieuweGebruiker_Geeft200EnAlleenRolGast()
     {
         // Arrange
-        var client = _factory.CreateClient();
+        var client = await _factory.CreateClientWithCsrfAsync();
         var request = new RegisterUserRequest
         {
             Email = UniekEmail(),
@@ -53,7 +53,7 @@ public class AuthApiTests
     public async Task Register_ZwakWachtwoord_Geeft400()
     {
         // Arrange: "abc" voldoet niet aan de wachtwoordregels van Identity
-        var client = _factory.CreateClient();
+        var client = await _factory.CreateClientWithCsrfAsync();
         var request = new RegisterUserRequest
         {
             Email = UniekEmail(),
@@ -71,7 +71,7 @@ public class AuthApiTests
     public async Task Register_EmailAlInGebruik_Geeft400()
     {
         // Arrange: eerst een keer registreren
-        var client = _factory.CreateClient();
+        var client = await _factory.CreateClientWithCsrfAsync();
         var request = new RegisterUserRequest
         {
             Email = UniekEmail(),
@@ -93,7 +93,7 @@ public class AuthApiTests
     public async Task Login_JuisteGegevens_Geeft200EnWerkendeCookie()
     {
         // Arrange: een geregistreerde gebruiker
-        var client = _factory.CreateClient();
+        var client = await _factory.CreateClientWithCsrfAsync();
         var email = UniekEmail();
         var password = PortfolioApiFactory.CreateTestPassword();
         var registratie = await client.PostAsJsonAsync(RegisterUrl, new RegisterUserRequest
@@ -127,7 +127,7 @@ public class AuthApiTests
     public async Task Login_FoutWachtwoord_Geeft401()
     {
         // Arrange: een geregistreerde gebruiker
-        var client = _factory.CreateClient();
+        var client = await _factory.CreateClientWithCsrfAsync();
         var email = UniekEmail();
         var registratie = await client.PostAsJsonAsync(RegisterUrl, new RegisterUserRequest
         {
@@ -150,7 +150,7 @@ public class AuthApiTests
     [Fact]
     public async Task Me_ZonderAanmelding_Geeft401()
     {
-        // Arrange
+        // Arrange (GET, dus geen CSRF-token nodig)
         var client = _factory.CreateClient();
 
         // Act
