@@ -7,6 +7,7 @@ import BlogpostsPage from "./pages/BlogpostsPage.jsx";
 import BlogpostPage from "./pages/BlogpostPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import AccessTestPage from "./pages/AccessTestPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
             <li><NavLink to="/" end>Home</NavLink></li>
             <li><NavLink to="/projects">Projecten</NavLink></li>
             <li><NavLink to="/blogposts">Blog</NavLink></li>
+            <li><NavLink to="/rechten">Rechten testen</NavLink></li>
           </ul>
         </nav>
 
@@ -59,6 +61,7 @@ export default function App() {
           <Route path="/blogposts/:blogpostId" element={<BlogpostPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/rechten" element={<AccessTestPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
