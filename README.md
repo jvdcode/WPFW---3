@@ -1,184 +1,102 @@
-# PortfolioApi
+# Portfolio – ASP.NET Core API + React
 
-Backend voor mijn portfoliosite (WPFW – Opdracht 3 en 4).
-Een ASP.NET Core Web API met volledige CRUD voor **projecten** en **blogposts**,
-beveiligd met **ASP.NET Core Identity** (rollen Gast, Editor en Admin) en getest met **xUnit**.
+Portfolio-applicatie met projecten en blogposts. Backend in ASP.NET Core (.NET 10), frontend in React (Vite), database SQL Server. Draait lokaal of in Docker en wordt getest met GitHub Actions.
 
-## Technische gegevens
+## Structuur
 
-| Onderdeel | Keuze |
+| Map | Inhoud |
 |---|---|
-| .NET-versie | **.NET 10** |
-| API-stijl | **Controllers** (`[ApiController]` + `ControllerBase`) |
-| Architectuur | Lagen: Controllers → Services → Data |
-| Database | SQL Server Express 2022 |
-| ORM | Entity Framework Core 10 (`Microsoft.EntityFrameworkCore.SqlServer`) |
-| Authenticatie | ASP.NET Core Identity met EF Core, inloggen met een **authenticatiecookie** |
-| Autorisatie | Policy `CanEditContent` = rol **Editor** of **Admin** |
-| Tests | xUnit + `WebApplicationFactory` (HTTP-tests met een aparte testdatabase) |
-| API-documentatie | Swagger UI (`Swashbuckle.AspNetCore`) |
+| `PortfolioApi/` | Web API: Controllers → Services → Data (EF Core), DTOs, Identity met rollen, CSRF |
+| `PortfolioApi.Tests/` | xUnit-tests via `WebApplicationFactory` (35 tests) |
+| `frontend/` | React-app (Vite, React Router) + Nginx-configuratie |
+| `docs/` | Lagendiagram, React-API-schema en architectuurschema |
+| `compose.yaml` | Docker Compose: `db`, `api` en `web` |
+| `.github/workflows/ci-cd.yml` | CI/CD-workflow |
 
-## Codestructuur
+![Architectuur](docs/architectuur-opdracht6.png)
 
-```
-PortfolioApi/                 De Web API
-├── Auth/                     Rolnamen (Roles) en policynamen (Policies)
-├── Controllers/              HTTP-afhandeling: Projects, Blogposts en Auth
-├── Services/                 Applicatielogica + omzetting tussen entiteit en DTO
-├── Data/                     PortfolioDbContext (IdentityDbContext) en DbSeeder
-├── Entities/                 Project, Blogpost en User (IdentityUser)
-├── Dtos/                     Invoer- en uitvoer-DTO's
-├── Migrations/               InitialCreate en AddIdentity
-└── Program.cs                DI-registratie, Identity, policy en middleware-pipeline
+## Starten met Docker (aanbevolen)
 
-PortfolioApi.Tests/           Het xUnit-testproject
-├── PortfolioApiFactory.cs    Start de API met de testdatabase + hulpmethodes om in te loggen
-├── ApiCollection.cs          Alle tests delen één fabriek en draaien na elkaar
-├── ProjectsApiTests.cs       14 tests voor de project-routes
-├── BlogpostsApiTests.cs      14 tests voor de blogpost-routes
-└── AuthApiTests.cs           6 tests voor registratie, login en /me
-```
+1. `Copy-Item .env.example .env` en vul eigen wachtwoorden in. `.env` staat in `.gitignore` en wordt nooit gecommit.
+2. `docker compose up -d --build`
+3. Open **http://localhost:8080**
 
+`docker compose down` stopt de containers; de data blijft in het volume `portfolio-data`. Met `down -v` wordt ook de data verwijderd.
 
-
-## Endpoints en toegang
-
-| Methode | Route | Toegang | Resultaat |
-|---|---|---|---|
-| GET | `/api/projects` | Iedereen | 200 |
-| GET | `/api/projects/{id}` | Iedereen | 200 of 404 |
-| POST | `/api/projects` | Editor, Admin | 201 · 400 · 401 · 403 |
-| PUT | `/api/projects/{id}` | Editor, Admin | 200 · 400 · 401 · 403 · 404 |
-| DELETE | `/api/projects/{id}` | Editor, Admin | 204 · 401 · 403 · 404 |
-| GET | `/api/blogposts` | Iedereen | 200 |
-| GET | `/api/blogposts/{id}` | Iedereen | 200 of 404 |
-| POST | `/api/blogposts` | Editor, Admin | 201 · 400 · 401 · 403 |
-| PUT | `/api/blogposts/{id}` | Editor, Admin | 200 · 400 · 401 · 403 · 404 |
-| DELETE | `/api/blogposts/{id}` | Editor, Admin | 204 · 401 · 403 · 404 |
-| POST | `/api/auth/register` | Iedereen | 200 (rol Gast) of 400 |
-| POST | `/api/auth/login` | Iedereen | 200 + cookie, of 401 |
-| POST | `/api/auth/logout` | Ingelogd | 204 of 401 |
-| GET | `/api/auth/me` | Ingelogd | 200 of 401 |
-
-- **401 Unauthorized**: niet ingelogd.
-- **403 Forbidden**: wel ingelogd, maar zonder de rol Editor of Admin.
-
-## Vereisten
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- SQL Server (bijvoorbeeld SQL Server Express) met Windows Authentication
-- De EF Core-tool, versie 10:
-  ```powershell
-  dotnet tool install --global dotnet-ef --version 10.0.14
-  ```
-
-## SQL Server configureren
-
-De connectionstring staat in `PortfolioApi/appsettings.json`:
-
-```json
-"ConnectionStrings": {
-  "PortfolioDb": "Server=localhost\\SQLEXPRESS;Database=PortfolioDb;Trusted_Connection=True;TrustServerCertificate=True"
-}
-```
-
-- `Server=localhost\\SQLEXPRESS`: de naam van de SQL Server-instantie. Heet jouw instantie anders,
-  pas dit dan aan (bijvoorbeeld `Server=localhost` of `Server=(localdb)\\MSSQLLocalDB`).
-- `Trusted_Connection=True`: inloggen met je Windows-account. Er staat daardoor geen wachtwoord in de code.
-
-## Database en migraties
-
-De database wordt aangemaakt met **EF Core-migraties** (niet met `EnsureCreated`):
-
-| Migratie | Wat |
+| Variabele in `.env` | Betekenis |
 |---|---|
-| `InitialCreate` | Tabellen `Projects` en `Blogposts` |
-| `AddIdentity` | De Identity-tabellen: `AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, enzovoort |
+| `MSSQL_SA_PASSWORD` | Wachtwoord van SQL Server (`sa`) |
+| `SEED_EDITOR_EMAIL` / `_PASSWORD` | Editor-account |
+| `SEED_ADMIN_EMAIL` / `_PASSWORD` | Admin-account |
 
-Migraties toepassen:
+## Starten zonder Docker
 
-```powershell
-cd PortfolioApi
-dotnet ef database update
-```
-
-De `DbSeeder` past openstaande migraties ook automatisch toe bij het opstarten van de API.
-
-## Gebruikers en rollen lokaal beschikbaar maken
-
-Er zijn drie rollen: **Gast**, **Editor** en **Admin**. De `DbSeeder` maakt ze aan bij het opstarten.
-
-### Gewone gebruiker (Gast)
-
-Registreer via `POST /api/auth/register`. Een nieuwe gebruiker krijgt **altijd** de rol **Gast**.
-Via publieke registratie kun je nooit Editor of Admin worden.
-
-### Editor en Admin (lokaal script)
-
-De seeder maakt bij het opstarten een Editor- en een Admin-account aan. E-mail en wachtwoord komen uit
-**user-secrets**. Die staan alleen op je eigen computer en **niet in de repository**.
+Vereisten: .NET 10 SDK, Node 20.19+ of 22.12+, SQL Server Express.
 
 ```powershell
-cd PortfolioApi
-dotnet user-secrets init
-dotnet user-secrets set "SeedUsers:Editor:Email" "editor@portfolio.local"
-dotnet user-secrets set "SeedUsers:Editor:Password" "<kies een wachtwoord>"
-dotnet user-secrets set "SeedUsers:Admin:Email" "admin@portfolio.local"
-dotnet user-secrets set "SeedUsers:Admin:Password" "<kies een wachtwoord>"
+dotnet user-secrets set "SeedUsers:Editor:Email" "editor@portfolio.local" --project PortfolioApi
+dotnet user-secrets set "SeedUsers:Editor:Password" "<eigen wachtwoord>" --project PortfolioApi
+# idem voor SeedUsers:Admin
+dotnet run --project PortfolioApi          # API op http://localhost:5225 (Swagger: /swagger)
+cd frontend; npm install; npm run dev      # React op http://localhost:5173 (proxy /api → 5225)
 ```
 
-Een wachtwoord moet minimaal 6 tekens hebben, met een hoofdletter, een kleine letter, een cijfer
-en een speciaal teken. Start daarna de API (`dotnet run`). De seeder maakt de accounts aan en kent de rollen toe.
+Tests: `dotnet test` (gebruikt de aparte database `PortfolioDb_Test`).
 
-### Alternatief: een bestaande gebruiker handmatig Editor maken
+## Migraties
 
-In SSMS, op de database `PortfolioDb`:
+De API voert bij het opstarten zelf de EF Core-migraties uit (`DbSeeder` → `MigrateAsync`) en maakt de rollen en seed-accounts aan. Nieuwe migratie: `dotnet ef migrations add Naam --project PortfolioApi`.
 
-```sql
-INSERT INTO AspNetUserRoles (UserId, RoleId)
-SELECT u.Id, r.Id
-FROM AspNetUsers u, AspNetRoles r
-WHERE u.Email = 'bezoeker@portfolio.local' AND r.Name = 'Editor';
-```
+## Rollen
 
-### Let op: opnieuw inloggen na een rolwijziging
+| Rol | Hoe | Rechten |
+|---|---|---|
+| Gast | Zelf registreren via `/register` | Lezen |
+| Editor / Admin | Seed-accounts uit `.env` of user-secrets | Toevoegen, wijzigen, verwijderen (policy `CanEditContent`) |
 
-De rollen worden bij het inloggen in de authenticatiecookie gezet. Na een wijziging van een rol
-moet de gebruiker **uitloggen en opnieuw inloggen** om de nieuwe rechten te krijgen.
+Zonder login geeft een schrijfactie **401**, als Gast **403**.
 
-## Applicatie starten
+## Endpoints
 
-```powershell
-cd PortfolioApi
-dotnet run
-```
+| Methode | Route | Toegang |
+|---|---|---|
+| GET | `/api/projects`, `/api/projects/{id}` | Iedereen |
+| POST / PUT / DELETE | `/api/projects/{id}` | Editor, Admin |
+| GET | `/api/blogposts`, `/api/blogposts/{id}` | Iedereen |
+| POST / PUT / DELETE | `/api/blogposts/{id}` | Editor, Admin |
+| POST | `/api/auth/register`, `/api/auth/login` | Iedereen |
+| POST | `/api/auth/logout` · GET `/api/auth/me` | Ingelogd |
+| GET | `/api/security/csrf` | Iedereen (geeft CSRF-token) |
 
-Open daarna Swagger UI in de browser:
+## React-routes
 
-```
-http://localhost:5225/swagger
-```
+`/` · `/projects` · `/projects/:id` · `/blogposts` · `/blogposts/:id` · `/login` · `/register` · `/rechten` (401/403/CSRF testen) · overige routes → "Pagina niet gevonden".
 
-Inloggen in Swagger: gebruik `POST /api/auth/login`. De browser bewaart de cookie en stuurt
-hem automatisch mee bij volgende requests.
+De frontend praat via `src/api/` met de API. Er worden geen wachtwoorden of tokens in de browser opgeslagen: inloggen gaat via een HttpOnly-cookie. Schema: [docs/react-api-schema.png](docs/react-api-schema.png).
 
-## Tests uitvoeren
+## Beveiliging
 
-Vanuit de hoofdmap van de repository:
+- Cookies: `HttpOnly`, `SameSite=Lax`, en in Production `Secure` (alleen HTTPS).
+- CSRF: POST, PUT en DELETE vereisen de header `X-CSRF-TOKEN` (via `GET /api/security/csrf`). Zonder geldig token → **400**.
+- Geheimen: alleen in `.env`, user-secrets of GitHub secrets, nooit in de repository.
 
-```powershell
-dotnet test
-```
+## CI/CD (GitHub Actions)
 
-Met de naam van elke test in de uitvoer:
+Bij elke push naar `master`:
 
-```powershell
-dotnet test --logger "console;verbosity=normal"
-```
+1. **verify** – tijdelijke SQL Server-service, `dotnet test`, `npm ci` + `npm run build`
+2. **publish** – images bouwen en naar Azure Container Registry pushen (tag = commit-SHA)
+3. **deploy** – Azure Container Apps bijwerken
 
-- Het testproject staat in [`PortfolioApi.Tests`](PortfolioApi.Tests).
-- De tests starten de echte API met `WebApplicationFactory` en sturen echte HTTP-requests.
-- De tests gebruiken een **aparte database**, `PortfolioDb_Test`. Die wordt bij elke testrun verwijderd en
-  opnieuw aangemaakt. De gewone database `PortfolioDb` wordt niet aangeraakt.
-- Testgebruikers krijgen een willekeurig wachtwoord. Er staan geen vaste wachtwoorden in de code.
-- Vereiste: SQL Server draait lokaal op `localhost\SQLEXPRESS`.
+Secret: `CI_SQL_PASSWORD`. `publish` en `deploy` draaien alleen als de variabele `ENABLE_AZURE_DEPLOYMENT=true` is.
+
+## Azure
+
+**Status: niet uitgerold.** Mijn Azure for Students-abonnement is uitgeschakeld omdat het tegoed op is, en ik kan het niet heractiveren. De workflow en de opzet zijn wel voorbereid: ACR, Container Apps (`web` extern via HTTPS, `api` intern) en Azure SQL Database. Inloggen gaat via OIDC, en de API-instellingen zijn `ASPNETCORE_ENVIRONMENT=Production` en `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`.
+
+## Releases
+
+| Release | Wijziging | Workflow-run |
+|---|---|---|
+| 1 | Footer "versie 1" | [run](PLAK-HIER-LINK-RUN-1) |
+| 2 | Footer "versie 2" – data ("Release-test") blijft bewaard | [run](PLAK-HIER-LINK-RUN-2) |
