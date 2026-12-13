@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+# Lokale geheimen voor Docker Compose (nooit committen)
+.env
+.env.*
+!.env.example
