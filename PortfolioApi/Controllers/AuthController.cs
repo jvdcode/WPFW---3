@@ -88,7 +88,7 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public ActionResult<UserResponse> Me()
     {
-        // User = de ClaimsPrincipal die ASP.NET Core uit de cookie heeft gemaakt (dia 22)
+        // User = de ClaimsPrincipal die ASP.NET Core uit de cookie heeft gemaakt
         var email = User.Identity?.Name ?? string.Empty;
         var roles = User.FindAll(ClaimTypes.Role).Select(claim => claim.Value);
 

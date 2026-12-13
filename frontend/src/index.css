@@ -1,0 +1,231 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+  background-color: #f5f5f5;
+  color: #222;
+}
+
+header {
+  background-color: #222;
+  color: white;
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+header h1 {
+  margin: 0;
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+nav a,
+.account a {
+  color: white;
+  text-decoration: none;
+}
+
+nav a:hover,
+.account a:hover {
+  text-decoration: underline;
+}
+
+nav a.active {
+  border-bottom: 2px solid white;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px;
+}
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+footer {
+  background-color: #222;
+  color: white;
+  text-align: center;
+  padding: 20px;
+  margin-top: 40px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #f0a500;
+  outline-offset: 2px;
+}
+
+/* Kaarten */
+.kaarten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.kaart,
+.detail,
+.formulier {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.kaart h3 {
+  margin-top: 0;
+}
+
+.meta {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.pagina-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Knoppen */
+.knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+button {
+  font: inherit;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #222;
+  color: white;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button.secundair {
+  background-color: #e0e0e0;
+  color: #222;
+}
+
+button.gevaar {
+  background-color: #b3261e;
+}
+
+/* Formulieren */
+.formulier {
+  margin-bottom: 30px;
+}
+
+.smal {
+  max-width: 500px;
+}
+
+.veld {
+  margin-bottom: 15px;
+}
+
+.veld label {
+  display: block;
+  font-weight: bold;
+}
+
+.veld input,
+.veld textarea {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  border: 1px solid #999;
+  border-radius: 6px;
+}
+
+.veld input[aria-invalid="true"],
+.veld textarea[aria-invalid="true"] {
+  border: 2px solid #b3261e;
+}
+
+.hint {
+  margin: 0 0 4px;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.veldfout {
+  margin: 4px 0 0;
+  color: #b3261e;
+}
+
+/* Meldingen */
+.melding {
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin: 15px 0;
+}
+
+.melding p {
+  margin: 0;
+}
+
+.melding.succes {
+  background-color: #e3f2e6;
+  border: 1px solid #1a7f37;
+}
+
+.melding.fout {
+  background-color: #fde8e7;
+  border: 1px solid #b3261e;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  main {
+    padding: 15px;
+  }
+}
+
+/* Mobiel */
+@media (max-width: 480px) {
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  nav ul {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  main {
+    padding: 10px;
+  }
+}
