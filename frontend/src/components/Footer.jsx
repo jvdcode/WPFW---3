@@ -1,5 +1,5 @@
 // Versienummer van de release, zichtbaar onderaan elke pagina
-const VERSIE = "versie 1";
+const VERSIE = "versie 2";
 
 function Footer() {
   return (
