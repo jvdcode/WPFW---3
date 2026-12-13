@@ -1,0 +1,133 @@
+name: Portfolio CI en CD
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # 1. Controleren: backendtests en React-build
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      # Tijdelijke SQL Server voor de xUnit-tests
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ secrets.CI_SQL_PASSWORD }}
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ${{ secrets.CI_SQL_PASSWORD }} -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+    env:
+      TEST_CONNECTION_STRING: Server=localhost,1433;Database=PortfolioDb_Test;User Id=sa;Password=${{ secrets.CI_SQL_PASSWORD }};TrustServerCertificate=True
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Bestaande xUnit-tests
+        run: dotnet test PortfolioApi.Tests/PortfolioApi.Tests.csproj -c Release
+      - name: React-build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  # 2. Publiceren: de twee images bouwen en in Azure Container Registry zetten
+  publish:
+    needs: verify
+    # Pas aan zodra Azure is ingericht: repositoryvariabele ENABLE_AZURE_DEPLOYMENT = true
+    if: vars.ENABLE_AZURE_DEPLOYMENT == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Aanmelden bij ACR
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: az acr login --name "$ACR_NAME"
+      - uses: docker/setup-buildx-action@v4
+      - name: API-image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: PortfolioApi/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ vars.ACR_LOGIN_SERVER }}/portfolio-api:${{ github.sha }}
+      - name: React-image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ vars.ACR_LOGIN_SERVER }}/portfolio-web:${{ github.sha }}
+
+  # 3. Uitrollen: de Container Apps in Azure bijwerken naar de nieuwe images
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      API_APP: ${{ vars.API_APP }}
+      WEB_APP: ${{ vars.WEB_APP }}
+      ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+    steps:
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # De API voert bij het opstarten zelf de EF Core-migraties uit (DbSeeder.MigrateAsync)
+      - name: Nieuwe API-versie
+        run: |
+          az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --type internal --target-port 8080 --transport auto --output none
+          az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --image "$ACR_LOGIN_SERVER/portfolio-api:$GITHUB_SHA" --output none
+      - name: Nieuwe frontend-versie
+        run: |
+          set -euo pipefail
+          API_HOST=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --type external --target-port 8080 --transport auto --output none
+          az containerapp update -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --image "$ACR_LOGIN_SERVER/portfolio-web:$GITHUB_SHA" \
+            --set-env-vars "API_ORIGIN=https://$API_HOST" --output none
+      - name: URL in de workflow tonen
+        run: |
+          WEB_HOST=$(az containerapp show -g "$RESOURCE_GROUP" -n "$WEB_APP" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          printf 'Website: https://%s\n' "$WEB_HOST" >> "$GITHUB_STEP_SUMMARY"
